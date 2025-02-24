@@ -22,6 +22,18 @@ Non-features:
   our purposes. Simple backups are more likely to be reliable backups.
 
 
+## Download or compile
+
+To download a binary for the latest release, with the latest Go toolchain for
+your platform:
+
+	https://beta.gobuilds.org/github.com/mjl-/bolong
+
+To compile, use a recent Go toolchain and run:
+
+	GOBIN=$PWD go install github.com/mjl-/bolong@latest
+
+
 ## Examples
 
 First create a config file named ".bolong.conf". By default, we look in the
