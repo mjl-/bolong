@@ -15,7 +15,7 @@ import (
 	"syscall"
 )
 
-func backupCmd(args []string, name string) {
+func backupCmd(args []string, name string) int {
 	flg := flag.NewFlagSet("backup", flag.ExitOnError)
 	flg.Usage = func() {
 		log.Println("usage: bolong [flags] backup [flags] [directory]")
@@ -407,12 +407,13 @@ func backupCmd(args []string, name string) {
 	}
 
 	if failed {
-		log.Fatalf("new backup was written, but not all files could be backed up. not cleaning up old backups")
+		log.Printf("new backup was written, but not all files could be backed up. not cleaning up old backups")
+		return 1
 	}
 
 	if *dryrun {
 		log.Printf("note: dryrun, nothing was actually written")
-		return
+		return 0
 	}
 
 	if config.FullKeep > 0 || config.IncrementalForFullKeep > 0 {
@@ -483,6 +484,7 @@ func backupCmd(args []string, name string) {
 			break
 		}
 	}
+	return 0
 }
 
 func matchAny(l []*regexp.Regexp, s string) bool {

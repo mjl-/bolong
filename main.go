@@ -8,18 +8,24 @@ import (
 	"net"
 	"os"
 	"path"
+	"runtime"
+	"runtime/pprof"
 	"strings"
 	"time"
 
-	"github.com/mjl-/sconf"
-	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
+
+	"github.com/pkg/sftp"
+
+	"github.com/mjl-/sconf"
 )
 
 var (
 	version    = "dev"
 	configPath = flag.String("config", "", "path to config file")
 	remotePath = flag.String("path", "", "path at remote storage, overrides config file")
+	cpuprofile = flag.String("cpuprofile", "", "path to write cpu profile to, if non-empty")
+	memprofile = flag.String("memprofile", "", "path to write memory profile to, if non-empty")
 	store      destination
 	config     configuration
 )
@@ -81,6 +87,38 @@ func main() {
 		os.Exit(1)
 	}
 
+	// The backup command needs to exit with a non-zero exit code. But only after
+	// profiling has finished.
+	var exitcode int
+	defer func() {
+		os.Exit(exitcode)
+	}()
+
+	if *cpuprofile != "" {
+		pf, err := os.Create(*cpuprofile)
+		check(err, "create cpu profile file")
+		err = pprof.StartCPUProfile(pf)
+		check(err, "start cpu profile")
+		defer func() {
+			pprof.StopCPUProfile()
+			err := pf.Close()
+			check(err, "close cpu profile file")
+		}()
+	}
+
+	if *memprofile != "" {
+		mf, err := os.Create(*memprofile)
+		check(err, "create memory profile file")
+
+		defer func() {
+			runtime.GC() // Get up-to-date statistics.
+			err := pprof.Lookup("allocs").WriteTo(mf, 0)
+			check(err, "write memory profile")
+			err = mf.Close()
+			check(err, "close memory profile file")
+		}()
+	}
+
 	cmd := args[0]
 	args = args[1:]
 	switch cmd {
@@ -102,7 +140,7 @@ func main() {
 		parseConfig()
 		// Create name from timestamp now, for simpler testcode.
 		name := time.Now().UTC().Format("20060102-150405")
-		backupCmd(args, name)
+		exitcode = backupCmd(args, name)
 	case "restore":
 		parseConfig()
 		restoreCmd(args)
