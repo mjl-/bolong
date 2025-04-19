@@ -229,7 +229,7 @@ func backupCmd(args []string, name string) {
 				failed = true
 				return nil
 			}
-			log.Fatalf("error walking %s: %s", path, err)
+			return fmt.Errorf("error walking %s: %s", path, err)
 		}
 
 		if relPath == ".bolong.conf" || strings.HasSuffix(relPath, "/.bolong.conf") {
