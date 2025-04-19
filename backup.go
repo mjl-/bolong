@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"os"
 	"os/signal"
@@ -15,15 +16,15 @@ import (
 )
 
 func backupCmd(args []string, name string) {
-	fs := flag.NewFlagSet("backup", flag.ExitOnError)
-	fs.Usage = func() {
+	flg := flag.NewFlagSet("backup", flag.ExitOnError)
+	flg.Usage = func() {
 		log.Println("usage: bolong [flags] backup [flags] [directory]")
-		fs.PrintDefaults()
+		flg.PrintDefaults()
 	}
-	verbose := fs.Bool("verbose", false, "print files being backed up")
-	dryrun := fs.Bool("dryrun", false, "do not actually write backup, can be used with -verbose to see which files would have been written")
-	fs.Parse(args)
-	args = fs.Args()
+	verbose := flg.Bool("verbose", false, "print files being backed up")
+	dryrun := flg.Bool("dryrun", false, "do not actually write backup, can be used with -verbose to see which files would have been written")
+	flg.Parse(args)
+	args = flg.Args()
 
 	dir := "."
 	switch len(args) {
@@ -31,7 +32,7 @@ func backupCmd(args []string, name string) {
 	case 1:
 		dir = args[0]
 	default:
-		fs.Usage()
+		flg.Usage()
 		os.Exit(2)
 	}
 
@@ -164,13 +165,13 @@ func backupCmd(args []string, name string) {
 
 	var allowlist []string // Allowlisted directories. All children files will be included.
 
-	skip := func(matchPath string, matchInfo os.FileInfo, verbose bool) bool {
+	skip := func(matchPath string, isDir, verbose bool) bool {
 		if len(includes) > 0 {
 			match := matchAny(includes, matchPath)
-			if match && matchInfo.IsDir() {
+			if match && isDir {
 				allowlist = append(allowlist, matchPath)
 			}
-			if !match && !matchInfo.IsDir() {
+			if !match && !isDir {
 				keep := false
 				for _, allow := range allowlist {
 					if strings.HasPrefix(matchPath, allow) {
@@ -201,7 +202,7 @@ func backupCmd(args []string, name string) {
 	failed := false
 	dataOffset := int64(0)
 	nfiles := 0
-	err = filepath.Walk(dir, func(path string, walkInfo os.FileInfo, err error) error {
+	err = filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
 		if !strings.HasPrefix(path, dir) {
 			log.Printf("path not prefixed by dir? path %s, dir %s", path, dir)
 			return nil
@@ -212,14 +213,15 @@ func backupCmd(args []string, name string) {
 		if relPath == "" {
 			relPath = "."
 		}
-		if walkInfo != nil && walkInfo.IsDir() && matchPath != "" {
+		isDir := entry != nil && entry.IsDir()
+		if isDir && matchPath != "" {
 			matchPath += "/"
 		}
 
 		if err != nil {
 			// We might get a permission denied for a directory that we want to skip. So even
 			// with error, check if the path was meant to be skipped.
-			if walkInfo != nil && skip(matchPath, walkInfo, false) {
+			if entry != nil && skip(matchPath, isDir, false) {
 				return nil
 			}
 			if os.IsNotExist(err) || os.IsPermission(err) {
@@ -234,30 +236,37 @@ func backupCmd(args []string, name string) {
 			return nil
 		}
 
-		if skip(matchPath, walkInfo, *verbose) {
-			if walkInfo.IsDir() {
+		if skip(matchPath, isDir, *verbose) {
+			if isDir {
 				return filepath.SkipDir
 			}
 			return nil
 		}
 
-		if walkInfo.Mode()&(os.ModeDevice|os.ModeNamedPipe|os.ModeSocket|os.ModeCharDevice) != 0 {
+		if entry.Type()&(os.ModeDevice|os.ModeNamedPipe|os.ModeSocket|os.ModeCharDevice) != 0 {
 			if *verbose {
-				log.Printf(`skipping special file %s with mode %s`, matchPath, walkInfo.Mode())
+				log.Printf(`skipping special file %s with mode %s`, matchPath, entry.Type())
 			}
 			return nil
 		}
 
-		size := int64(0)
-		if !walkInfo.IsDir() {
-			size = walkInfo.Size()
+		info, err := entry.Info()
+		if err != nil {
+			log.Printf("stat %s: %s, continuing with error", path, err)
+			failed = true
+			return nil
 		}
-		owner, group := userGroupName(walkInfo)
+
+		size := int64(0)
+		if !info.IsDir() {
+			size = info.Size()
+		}
+		owner, group := userGroupName(info)
 		nf := &file{
-			walkInfo.IsDir(),
-			walkInfo.Mode()&os.ModeSymlink != 0,
-			walkInfo.Mode() & os.ModePerm,
-			walkInfo.ModTime(),
+			isDir,
+			entry.Type()&os.ModeSymlink != 0,
+			info.Mode() & os.ModePerm,
+			info.ModTime(),
 			size,
 			owner,
 			group,
