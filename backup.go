@@ -172,8 +172,8 @@ func backupCmd(args []string, name string) {
 			}
 			if !match && !matchInfo.IsDir() {
 				keep := false
-				for _, white := range allowlist {
-					if strings.HasPrefix(matchPath, white) {
+				for _, allow := range allowlist {
+					if strings.HasPrefix(matchPath, allow) {
 						keep = true
 						break
 					}
@@ -478,7 +478,7 @@ func backupCmd(args []string, name string) {
 
 func matchAny(l []*regexp.Regexp, s string) bool {
 	for _, re := range l {
-		if re.FindStringIndex(s) != nil {
+		if re.MatchString(s) {
 			return true
 		}
 	}
