@@ -35,7 +35,11 @@ func newSafeReader(r io.ReadCloser) (*safeReader, error) {
 	if err != nil {
 		return nil, fmt.Errorf("decrypting file: %s", err)
 	}
-	sf.lz = lz4.NewReader(sf.crypt)
+	lzr := lz4.NewReader(sf.crypt)
+	if err := lzr.Apply(lz4.ConcurrencyOption(0)); err != nil {
+		return nil, fmt.Errorf("setting lz4 concurrency: %v", err)
+	}
+	sf.lz = lzr
 	sf.reader = bufio.NewReader(sf.lz)
 	return sf, nil
 }
@@ -71,7 +75,11 @@ func newSafeWriter(w io.WriteCloser) (*safeWriter, error) {
 	if err != nil {
 		return nil, fmt.Errorf("creating encrypted file: %s", err)
 	}
-	sf.lz = lz4.NewWriter(sf.crypt)
+	lzw := lz4.NewWriter(sf.crypt)
+	if err := lzw.Apply(lz4.ConcurrencyOption(0)); err != nil {
+		return nil, fmt.Errorf("setting lz4 concurrency: %v", err)
+	}
+	sf.lz = lzw
 	sf.writer = bufio.NewWriter(sf.lz)
 	return sf, nil
 }
