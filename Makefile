@@ -1,24 +1,27 @@
 export GOFLAGS=-mod=vendor
 export GOPROXY=off
-export CGO_ENABLED=0
 
 build:
-	go build
-	go vet
+	CGO_ENABLED=0 go build
+	CGO_ENABLED=0 go vet
 
 test:
-	go test -coverprofile=cover.out
-	go tool cover -html=cover.out -o cover.html
+	CGO_ENABLED=0 go test -coverprofile=cover.out
+	CGO_ENABLED=0 go tool cover -html=cover.out -o cover.html
+
+test-race:
+	go test -race -coverprofile=cover.out
+	CGO_ENABLED=0 go tool cover -html=cover.out -o cover.html
 
 check:
-	staticcheck
-	golint
+	CGO_ENABLED=0 staticcheck
+	CGO_ENABLED=0 golint
 
 # for sftp, you'll need a file local/bolong-sftp.conf with credentials
 tests-sftp:
-	go test -coverprofile=cover.out -tags=sftp
-	go tool cover -html=cover.out -o cover.html
-	golint
+	CGO_ENABLED=0 go test -coverprofile=cover.out -tags=sftp
+	CGO_ENABLED=0 go tool cover -html=cover.out -o cover.html
+	CGO_ENABLED=0 golint
 
 release:
 	env GOOS=linux GOARCH=amd64 ./release.sh
@@ -28,7 +31,7 @@ release:
 	env GOOS=windows GOARCH=amd64 ./release.sh
 
 fmt:
-	go fmt
+	CGO_ENABLED=0 go fmt
 
 clean:
-	go clean
+	CGO_ENABLED=0 go clean
