@@ -1,6 +1,6 @@
 module github.com/mjl-/bolong
 
-go 1.19
+go 1.22
 
 require (
 	github.com/minio/sio v0.4.1
