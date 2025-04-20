@@ -10,6 +10,7 @@ import (
 	"path"
 	"runtime"
 	"runtime/pprof"
+	"runtime/trace"
 	"strings"
 	"time"
 
@@ -26,6 +27,7 @@ var (
 	remotePath = flag.String("path", "", "path at remote storage, overrides config file")
 	cpuprofile = flag.String("cpuprofile", "", "path to write cpu profile to, if non-empty")
 	memprofile = flag.String("memprofile", "", "path to write memory profile to, if non-empty")
+	tracepath  = flag.String("tracepath", "", "path to write execution traces to, if non-empty")
 	store      destination
 	config     configuration
 )
@@ -88,11 +90,23 @@ func main() {
 	}
 
 	// The backup command needs to exit with a non-zero exit code. But only after
-	// profiling has finished.
+	// profiling/tracing has finished.
 	var exitcode int
 	defer func() {
 		os.Exit(exitcode)
 	}()
+
+	if *tracepath != "" {
+		tf, err := os.Create(*tracepath)
+		check(err, "create trace file")
+		err = trace.Start(tf)
+		check(err, "start trace")
+		defer func() {
+			trace.Stop()
+			err := tf.Close()
+			check(err, "close trace file")
+		}()
+	}
 
 	if *cpuprofile != "" {
 		pf, err := os.Create(*cpuprofile)
