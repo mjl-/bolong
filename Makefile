@@ -15,7 +15,6 @@ test-race:
 
 check:
 	CGO_ENABLED=0 staticcheck
-	CGO_ENABLED=0 golint
 
 # for sftp, you'll need a file local/bolong-sftp.conf with credentials
 tests-sftp:

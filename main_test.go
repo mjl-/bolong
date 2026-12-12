@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mjl-/sconf"
+	"xmjl.nl/sconf"
 )
 
 type testFile struct {

@@ -97,15 +97,6 @@ and either ".index1.full" or ".index1.incr" appended.
 
 This software is released under an MIT license. See LICENSE.md.
 
-## Dependencies
-
-All dependencies are vendored in (included) in this repositories:
-
-	https://github.com/pierrec/lz4 (BSD license)
-	https://github.com/minio/sio (Apache license)
-	https://github.com/mjl-/sconf (MIT license)
-	https://github.com/mjl-/xfmt (MIT license)
-
 ## Contact
 
 For feedback, contact Mechiel Lukkien at mechiel@ueber.net.

@@ -18,7 +18,7 @@ import (
 
 	"github.com/pkg/sftp"
 
-	"github.com/mjl-/sconf"
+	"xmjl.nl/sconf"
 )
 
 var (
