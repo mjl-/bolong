@@ -27,11 +27,11 @@ Non-features:
 To download a binary for the latest release, with the latest Go toolchain for
 your platform:
 
-	https://beta.gobuilds.org/github.com/mjl-/bolong
+	https://beta.gobuilds.org/xmjl.nl/bolong
 
 To compile, use a recent Go toolchain and run:
 
-	GOBIN=$PWD go install github.com/mjl-/bolong@latest
+	GOBIN=$PWD go install xmjl.nl/bolong@latest
 
 
 ## Examples

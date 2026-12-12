@@ -1,4 +1,4 @@
-module github.com/mjl-/bolong
+module xmjl.nl/bolong
 
 go 1.25.0
 
